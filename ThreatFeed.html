@@ -1,0 +1,1548 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ThreatFeed · Cybersecurity News, Threat Intel & CISA KEV</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            obsidian: '#09090b',
+            surface: '#111114',
+            elevated: '#141418',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-base: #fafafa;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f4f4f5;
+      --border-hairline: rgba(9, 9, 11, 0.09);
+      --border-hover: rgba(9, 9, 11, 0.18);
+      --text-primary: #09090b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+    }
+
+    html.dark {
+      --bg-base: #08090c;
+      --bg-surface: #111114;
+      --bg-elevated: #141418;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.16);
+      --text-primary: #f4f4f5;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+    }
+
+    /* Subtle vignette so surrounding dots never distract */
+    .vignette {
+      background: radial-gradient(circle at 50% 50%, transparent 25%, rgba(244, 244, 245, 0.55) 100%);
+    }
+
+    html.dark .vignette {
+      background: radial-gradient(circle at 50% 50%, transparent 20%, rgba(8, 9, 12, 0.55) 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .hairline {
+      border-color: var(--border-hairline);
+    }
+
+    .hairline-hover:hover {
+      border-color: var(--border-hover);
+    }
+
+    .surface {
+      background-color: var(--bg-surface);
+    }
+
+    .elevated {
+      background-color: var(--bg-elevated);
+    }
+
+    /* Subtle custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(113, 113, 122, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(113, 113, 122, 0.5);
+    }
+
+    /* Watchlist left accent */
+    .watch-accent {
+      border-left: 2px solid #10b981;
+    }
+
+    /* Drawer & Modal transitions */
+    .drawer-backdrop {
+      transition: opacity 200ms ease;
+    }
+    .drawer-panel {
+      transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes liveDotFade {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 6px rgba(16, 185, 129, 0.65);
+      }
+      50% {
+        opacity: 0.2;
+        box-shadow: 0 0 2px rgba(16, 185, 129, 0.15);
+      }
+    }
+
+    .live-dot-pulse {
+      animation: liveDotFade 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-zinc-500/30">
+
+  <!-- Signature Floating Dots Background (outside opaque content panels) -->
+  <canvas id="dotsCanvas" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
+  <div class="fixed inset-0 vignette pointer-events-none z-0"></div>
+
+  <!-- Top Live Fetch Progress Bar -->
+  <div id="progress-container" class="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none opacity-0 transition-opacity duration-300">
+    <div id="progress-bar" class="h-full bg-emerald-400 transition-all duration-300 ease-out" style="width: 0%;"></div>
+  </div>
+
+  <!-- Minimal Editorial Top Bar -->
+  <header class="sticky top-0 z-30 border-b hairline bg-[var(--bg-base)]/85 backdrop-blur-md">
+    <div class="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Left: ps. Monogram + Brand -->
+      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+        <!-- Optional: customize or remove this home link for your own deployment -->
+        <a href="https://peter-stewart.com/" aria-label="Peter Stewart Home" title="peter-stewart.com" class="text-sm font-mono font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap py-1.5 px-1 -ml-1 shrink-0 select-none focus:outline-none focus-visible:outline-none active:bg-transparent" style="-webkit-tap-highlight-color: transparent;">
+          ps.
+        </a>
+        <div class="h-4 w-px bg-[var(--border-hairline)] shrink-0"></div>
+        <div class="min-w-0 flex items-center gap-2.5">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">ThreatFeed</h1>
+          <span id="live-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 live-dot-pulse" title="Live feed active"></span>
+        </div>
+      </div>
+
+      <!-- Right: Telemetry + Controls -->
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Sync status & Failed sources button -->
+        <button id="status-btn" type="button" class="hidden lg:flex items-center gap-2 whitespace-nowrap text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2.5 py-1.5 rounded-lg border hairline hairline-hover surface transition-colors text-left" title="Inspect all 22 source statuses">
+          <span id="sync-status-text">Initializing&hellip;</span>
+          <span id="failed-status-badge" class="hidden text-amber-500 dark:text-amber-400 font-medium"></span>
+        </button>
+
+        <!-- Mobile status indicator -->
+        <button id="status-btn-mobile" type="button" class="lg:hidden flex items-center justify-center p-2 rounded-lg border hairline hairline-hover surface text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" title="Source health" aria-label="Source health">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </button>
+
+        <!-- Refresh button -->
+        <button id="refresh-btn" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border hairline hairline-hover surface text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" title="Force fresh fetch">
+          <svg id="refresh-icon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="theme-toggle" type="button" class="p-2 rounded-lg border hairline hairline-hover surface text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+          <!-- Sun (shown in dark mode) -->
+          <svg class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z"/></svg>
+          <!-- Moon (shown in light mode) -->
+          <svg class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+        </button>
+
+        <!-- Choose News Drawer Trigger -->
+        <button id="choose-news-btn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75"/></svg>
+          <span>Choose news</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Sync Note Banner -->
+    <div id="mobile-status-bar" class="lg:hidden border-t hairline px-4 py-1.5 text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-between gap-2">
+      <span id="mobile-sync-text" class="truncate">Initializing&hellip;</span>
+      <button id="mobile-failed-btn" type="button" class="hidden text-amber-500 dark:text-amber-400 shrink-0 underline underline-offset-2"></button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="relative z-10 flex-1 w-full max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+      <!-- Left Column (~70% -> 8 cols): Controls & Day-Grouped Feed -->
+      <section class="lg:col-span-8 min-w-0 space-y-5">
+
+        <!-- Controls Bar -->
+        <div class="space-y-3">
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <!-- Search Input -->
+            <div class="relative flex-1">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input id="search-input" type="search" placeholder="Search titles, CVEs, vendors" aria-label="Search titles, CVEs, vendors" class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border hairline hairline-hover surface text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+            </div>
+
+            <!-- Source Select -->
+            <select id="source-select" aria-label="Filter by source" class="sm:w-56 px-3 py-2 text-sm rounded-lg border hairline hairline-hover surface text-[var(--text-primary)] focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600 transition-colors">
+              <option value="">Every source</option>
+            </select>
+          </div>
+
+          <!-- Segmented Filter Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div id="filter-group" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg border hairline surface" role="group" aria-label="Filter feed">
+              <button type="button" data-filter="all" class="filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>All</span>
+                <span class="count font-mono text-[11px] opacity-70" data-count="all">0</span>
+              </button>
+              <button type="button" data-filter="watch" class="filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>My topics</span>
+                <span class="count font-mono text-[11px] opacity-70" data-count="watch">0</span>
+              </button>
+              <button type="button" data-filter="news" class="filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>News</span>
+                <span class="count font-mono text-[11px] opacity-70" data-count="news">0</span>
+              </button>
+              <button type="button" data-filter="intel" class="filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>Threat intel</span>
+                <span class="count font-mono text-[11px] opacity-70" data-count="intel">0</span>
+              </button>
+              <button type="button" data-filter="vuln" class="filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5">
+                <span>Vulnerabilities</span>
+                <span class="count font-mono text-[11px] opacity-70" data-count="vuln">0</span>
+              </button>
+            </div>
+
+            <div id="active-filter-indicator" class="hidden text-xs font-mono text-[var(--text-muted)]">
+              <button id="clear-filters-btn" type="button" class="hover:text-[var(--text-primary)] underline underline-offset-2">Clear filters</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feed Container -->
+        <div id="feed-container" class="rounded-xl border hairline surface overflow-hidden">
+          <!-- Initial Skeleton -->
+          <div id="feed-skeleton" class="divide-y hairline">
+            <div class="p-5 space-y-3 animate-pulse">
+              <div class="flex items-center gap-2"><div class="h-4 w-28 bg-zinc-500/20 rounded"></div><div class="h-3 w-12 bg-zinc-500/15 rounded"></div></div>
+              <div class="h-5 w-3/4 bg-zinc-500/20 rounded"></div>
+              <div class="h-3.5 w-full bg-zinc-500/15 rounded"></div>
+              <div class="h-3.5 w-2/3 bg-zinc-500/15 rounded"></div>
+            </div>
+            <div class="p-5 space-y-3 animate-pulse">
+              <div class="flex items-center gap-2"><div class="h-4 w-24 bg-zinc-500/20 rounded"></div><div class="h-3 w-12 bg-zinc-500/15 rounded"></div></div>
+              <div class="h-5 w-2/3 bg-zinc-500/20 rounded"></div>
+              <div class="h-3.5 w-full bg-zinc-500/15 rounded"></div>
+            </div>
+            <div class="p-5 space-y-3 animate-pulse">
+              <div class="flex items-center gap-2"><div class="h-4 w-32 bg-zinc-500/20 rounded"></div><div class="h-3 w-12 bg-zinc-500/15 rounded"></div></div>
+              <div class="h-5 w-4/5 bg-zinc-500/20 rounded"></div>
+              <div class="h-3.5 w-5/6 bg-zinc-500/15 rounded"></div>
+            </div>
+          </div>
+          <div id="feed-list"></div>
+        </div>
+
+      </section>
+
+      <!-- Right Sticky Sidebar (~30% -> 4 cols): Exploited in the wild (CISA KEV) -->
+      <aside class="lg:col-span-4 lg:sticky lg:top-24 min-w-0">
+        <div class="rounded-xl border hairline surface overflow-hidden flex flex-col max-h-[calc(100vh-7.5rem)]">
+          <div class="px-4 py-3.5 border-b hairline flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-[var(--text-primary)]">Exploited in the wild</h2>
+                <span id="kev-count-badge" class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-rose-500/10 text-rose-500 dark:text-rose-400 border border-rose-500/20">0</span>
+              </div>
+              <p class="text-xs text-[var(--text-muted)] mt-0.5">Added to CISA's Known Exploited Vulnerabilities in the last 30 days.</p>
+            </div>
+          </div>
+
+          <div id="kev-list" class="overflow-y-auto divide-y hairline flex-1">
+            <div class="p-4 space-y-2 animate-pulse">
+              <div class="h-4 w-32 bg-zinc-500/20 rounded"></div>
+              <div class="h-3.5 w-48 bg-zinc-500/15 rounded"></div>
+              <div class="h-3 w-40 bg-zinc-500/10 rounded"></div>
+            </div>
+            <div class="p-4 space-y-2 animate-pulse">
+              <div class="h-4 w-28 bg-zinc-500/20 rounded"></div>
+              <div class="h-3.5 w-52 bg-zinc-500/15 rounded"></div>
+              <div class="h-3 w-36 bg-zinc-500/10 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="relative z-10 mt-auto border-t hairline bg-[var(--bg-base)]/85 backdrop-blur-md py-5 px-4 text-center flex flex-col items-center">
+    <span class="font-mono text-[11px] tracking-[0.04em] text-[var(--text-muted)]">
+      Designed by 4lch3my&trade; - Copyright 2026
+    </span>
+  </footer>
+
+  <!-- Slide-Over Drawer: Choose News -->
+  <div id="drawer-overlay" class="fixed inset-0 z-40 hidden" aria-hidden="true">
+    <div id="drawer-backdrop" class="drawer-backdrop fixed inset-0 bg-black/60 backdrop-blur-[2px] opacity-0"></div>
+    <aside id="drawer-panel" class="drawer-panel fixed top-0 right-0 bottom-0 w-full max-w-md border-l hairline surface shadow-2xl flex flex-col translate-x-full" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="px-5 py-4 border-b hairline flex items-center justify-between">
+        <div>
+          <h2 id="drawer-title" class="text-base font-semibold text-[var(--text-primary)]">Choose news</h2>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">Saved locally in your browser.</p>
+        </div>
+        <button id="drawer-close-btn" type="button" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-zinc-500/10 transition-colors" aria-label="Close drawer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="choices-form" class="flex-1 overflow-y-auto px-5 py-4 space-y-6">
+        <!-- Sources Fieldset -->
+        <div class="space-y-4">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">Sources</h3>
+          <div id="drawer-sources-container" class="space-y-4"></div>
+        </div>
+
+        <hr class="hairline">
+
+        <!-- Topics Fieldset -->
+        <div class="space-y-3">
+          <div>
+            <h3 class="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">Topics &amp; Watchlist</h3>
+            <p class="text-xs text-[var(--text-muted)] mt-1">Articles mentioning a ticked topic get highlighted with its tag.</p>
+          </div>
+
+          <div id="drawer-topics-container" class="space-y-2"></div>
+
+          <div class="pt-2">
+            <label for="own-words-input" class="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">Your own words</label>
+            <input id="own-words-input" type="text" placeholder="e.g. Okta, Zscaler, Cloudflare" class="w-full px-3 py-2 text-sm rounded-lg border hairline elevated text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-1 focus:ring-zinc-400 dark:focus:ring-zinc-600">
+            <p class="text-[11px] text-[var(--text-muted)] mt-1">Separated by commas, matched as whole words (case-insensitive).</p>
+          </div>
+
+          <label class="flex items-start gap-2.5 pt-2 cursor-pointer select-none">
+            <input id="topics-only-checkbox" type="checkbox" class="mt-0.5 rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500">
+            <span class="text-xs text-[var(--text-primary)]">Only show articles that mention my topics</span>
+          </label>
+          <p class="text-[11px] text-[var(--text-muted)]">CISA's Known Exploited Vulnerabilities stay complete while that source is enabled.</p>
+        </div>
+      </form>
+
+      <div class="px-5 py-3.5 border-t hairline flex items-center justify-between gap-3 elevated">
+        <button id="reset-choices-btn" type="button" class="px-3 py-2 rounded-lg border hairline hairline-hover surface text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors">
+          Show everything
+        </button>
+        <button id="save-choices-btn" type="button" class="px-4 py-2 rounded-lg bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+          Save preferences
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Source Health Status Modal -->
+  <div id="status-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="status-modal-title">
+    <div id="status-modal-backdrop" class="fixed inset-0 bg-black/60 backdrop-blur-[2px]"></div>
+    <div class="relative w-full max-w-2xl max-h-[82vh] rounded-xl border hairline surface shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b hairline flex items-center justify-between">
+        <div>
+          <h2 id="status-modal-title" class="text-base font-semibold text-[var(--text-primary)]">Source Health Telemetry</h2>
+          <p id="status-modal-subtitle" class="text-xs font-mono text-[var(--text-muted)] mt-0.5">Live status of all 22 inbuilt feeds</p>
+        </div>
+        <button id="status-modal-close" type="button" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-zinc-500/10 transition-colors" aria-label="Close modal">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="status-modal-body" class="overflow-y-auto divide-y hairline flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ThreatFeed — Cloudflare Worker-Backed Cybersecurity News, Threat Intel & CISA KEV Aggregator
+     */
+
+    // =========================================================================
+    // 1. CONFIGURATION & INBUILT SOURCES (22 Sources)
+    // =========================================================================
+    // Replace with your deployed Cloudflare Worker URL (see README.md)
+    const WORKER_API_URL = 'https://YOUR-WORKER-NAME.YOUR-SUBDOMAIN.workers.dev/';
+
+    const SOURCES = [
+      // News (6)
+      { id: '1', name: 'The Hacker News', kind: 'news', url: 'https://feeds.feedburner.com/TheHackersNews' },
+      { id: '2', name: 'BleepingComputer', kind: 'news', url: 'https://www.bleepingcomputer.com/feed/' },
+      { id: '3', name: 'SecurityWeek', kind: 'news', url: 'https://www.securityweek.com/feed/' },
+      { id: '4', name: 'The Record', kind: 'news', url: 'https://therecord.media/feed' },
+      { id: '5', name: 'Dark Reading', kind: 'news', url: 'https://www.darkreading.com/rss.xml' },
+      { id: '6', name: 'Krebs on Security', kind: 'news', url: 'https://krebsonsecurity.com/feed/' },
+
+      // Threat Intel (10)
+      { id: '7', name: 'Microsoft Security Blog', kind: 'intel', url: 'https://www.microsoft.com/en-us/security/blog/feed/' },
+      { id: '8', name: 'CrowdStrike Blog', kind: 'intel', url: 'https://www.crowdstrike.com/en-us/blog/feed' },
+      { id: '9', name: 'Unit 42', kind: 'intel', url: 'https://unit42.paloaltonetworks.com/feed/' },
+      { id: '10', name: 'Cisco Talos', kind: 'intel', url: 'https://blog.talosintelligence.com/rss/' },
+      { id: '11', name: 'SANS ISC', kind: 'intel', url: 'https://isc.sans.edu/rssfeed_full.xml' },
+      { id: '12', name: 'ESET WeLiveSecurity', kind: 'intel', url: 'https://www.welivesecurity.com/en/rss/feed/' },
+      { id: '13', name: 'Kaspersky Securelist', kind: 'intel', url: 'https://securelist.com/feed/' },
+      { id: '17', name: 'Google Threat Intelligence', kind: 'intel', url: 'https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/' },
+      { id: '19', name: 'GreyNoise Threat Briefs', kind: 'intel', url: 'https://www.greynoise.io/blog/rss.xml' },
+      { id: '21', name: 'Huntress', kind: 'intel', url: 'https://www.huntress.com/blog/rss.xml' },
+
+      // Vulnerabilities (6)
+      { id: '14', name: 'CISA Known Exploited Vulnerabilities', kind: 'vuln', type: 'kev', url: 'https://raw.githubusercontent.com/cisagov/kev-data/main/known_exploited_vulnerabilities.json' },
+      { id: '15', name: 'CERT-EU Advisories', kind: 'vuln', url: 'https://cert.europa.eu/publications/security-advisories-rss' },
+      { id: '16', name: 'watchTowr Labs', kind: 'vuln', url: 'https://labs.watchtowr.com/rss/' },
+      { id: '18', name: 'Google Project Zero', kind: 'vuln', url: 'https://googleprojectzero.blogspot.com/feeds/posts/default?alt=rss' },
+      { id: '20', name: 'Horizon3.ai', kind: 'vuln', url: 'https://www.horizon3.ai/feed/' },
+      { id: '22', name: 'Zero Day Initiative', kind: 'vuln', url: 'https://www.zerodayinitiative.com/rss/published/' }
+    ];
+
+    const DEFAULT_WATCHLIST = [
+      'Citrix', 'Cortex', 'CrowdStrike', 'Defender', 'Exchange',
+      'FortiGate', 'Fortinet', 'Ivanti', 'Palo Alto', 'Sentinel',
+      'Splunk', 'VMware'
+    ];
+
+    const CACHE_KEY = 'threatfeed_cache_v2';
+    const PREFS_KEY = 'threatfeed_prefs_v1';
+    const THEME_KEY = 'threatfeed_theme_v1';
+    const CVSS_CACHE_KEY = 'threatfeed_cvss_v1';
+    const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes (matches Worker edge cache)
+    const CVSS_FOUND_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+    const CVSS_MISSING_TTL_MS = 24 * 60 * 60 * 1000;
+    const CVEAWG_API_BASE = 'https://cveawg.mitre.org/api/cve/';
+    const FETCH_TIMEOUT_MS = 15000;
+    const INITIAL_VISIBLE_LIMIT = 100;
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const cvssInFlight = new Set();
+
+    function loadCvssCache() {
+      try {
+        const raw = localStorage.getItem(CVSS_CACHE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCvssCache(cache) {
+      try {
+        localStorage.setItem(CVSS_CACHE_KEY, JSON.stringify(cache));
+      } catch (e) {
+        console.warn('Could not save CVSS cache:', e);
+      }
+    }
+
+    const state = {
+      prefs: loadPrefs(),
+      articles: [],
+      kevEntries: [],       // Recent 30-day KEV entries for sidebar
+      kevSet: new Set(),    // Full set of all CISA KEV CVE IDs for cross-referencing
+      sourceStatus: {},     // { [sourceId]: { status: 'idle'|'ok'|'error', count: 0, error: '' } }
+      cvssCache: loadCvssCache(),
+      lastFetched: null,
+      isFetching: false,
+      filterKind: 'all',    // 'all' | 'watch' | 'news' | 'intel' | 'vuln'
+      filterSource: '',
+      searchQuery: '',
+      showAllArticles: false,
+    };
+
+    // =========================================================================
+    // 3. PREFERENCES & THEME PERSISTENCE
+    // =========================================================================
+    function getDefaultPrefs() {
+      return {
+        enabledSources: SOURCES.map(s => s.id),
+        watchlist: [...DEFAULT_WATCHLIST],
+        ownWords: '',
+        topicsOnly: false,
+      };
+    }
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return getDefaultPrefs();
+        const parsed = JSON.parse(raw);
+        return {
+          enabledSources: Array.isArray(parsed.enabledSources) ? parsed.enabledSources : SOURCES.map(s => s.id),
+          watchlist: Array.isArray(parsed.watchlist) ? parsed.watchlist : [...DEFAULT_WATCHLIST],
+          ownWords: typeof parsed.ownWords === 'string' ? parsed.ownWords : '',
+          topicsOnly: Boolean(parsed.topicsOnly),
+        };
+      } catch {
+        return getDefaultPrefs();
+      }
+    }
+
+    function savePrefs(prefs) {
+      state.prefs = prefs;
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      } catch (e) {
+        console.warn('Could not save prefs to localStorage:', e);
+      }
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    let redrawStaticDots = null;
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      if (typeof redrawStaticDots === 'function') {
+        redrawStaticDots();
+      }
+    }
+
+    // =========================================================================
+    // 4. UTILITIES (Escaping, Watchlist Matching, Dates)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function getActiveTopics() {
+      const custom = state.prefs.ownWords
+        .split(',')
+        .map(w => w.trim())
+        .filter(Boolean);
+      return [...new Set([...state.prefs.watchlist, ...custom])];
+    }
+
+    function matchTopics(text, topics) {
+      if (!text || !topics.length) return [];
+      const matched = [];
+      for (const topic of topics) {
+        const rx = new RegExp(`\\b${escapeRegex(topic)}\\b`, 'i');
+        if (rx.test(text)) matched.push(topic);
+      }
+      return matched;
+    }
+
+    function formatTimeHHMM(dateObj) {
+      return dateObj.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+
+    function formatFullTooltip(dateObj) {
+      return dateObj.toLocaleString(undefined, {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      });
+    }
+
+    function getDayGroupLabel(dateObj) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const target = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const diffDays = Math.round((today - target) / 86400000);
+
+      if (diffDays <= 0) return 'Today';
+      if (diffDays === 1) return 'Yesterday';
+      return dateObj.toLocaleDateString('en-GB', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+    }
+
+    function formatKevAddedDate(isoDateStr) {
+      if (!isoDateStr) return '';
+      const d = new Date(isoDateStr + 'T12:00:00Z');
+      if (isNaN(d)) return isoDateStr;
+      return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    }
+
+    function formatRelativeMinutes(ts) {
+      if (!ts) return 'never';
+      const mins = Math.floor((Date.now() - ts) / 60000);
+      if (mins < 1) return 'just now';
+      if (mins === 1) return '1 minute ago';
+      return `${mins} minutes ago`;
+    }
+
+    // =========================================================================
+    // 5. LIVE FETCHING ENGINE (Cloudflare Worker Aggregator)
+    // =========================================================================
+    async function fetchWithTimeout(url, timeoutMs = FETCH_TIMEOUT_MS, options = {}) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function fetchAllSources(force = false) {
+      if (state.isFetching) return;
+
+      if (!WORKER_API_URL || WORKER_API_URL.includes('YOUR-SUBDOMAIN')) {
+        document.getElementById('feed-skeleton')?.classList.add('hidden');
+        document.getElementById('sync-status-text').textContent = 'Set WORKER_API_URL in ThreatFeed.html';
+        document.getElementById('mobile-sync-text').textContent = 'Set WORKER_API_URL in ThreatFeed.html';
+        renderAll();
+        return;
+      }
+
+      // Serve from browser cache if fresh and not forced
+      if (!force) {
+        try {
+          const cachedRaw = localStorage.getItem(CACHE_KEY);
+          if (cachedRaw) {
+            const cached = JSON.parse(cachedRaw);
+            if (cached?.lastFetched && (Date.now() - cached.lastFetched < CACHE_TTL_MS)) {
+              state.articles = cached.articles || [];
+              state.kevEntries = cached.kevEntries || [];
+              state.kevSet = new Set(cached.kevSet || []);
+              state.sourceStatus = cached.sourceStatus || {};
+              state.lastFetched = cached.lastFetched;
+              document.getElementById('feed-skeleton')?.classList.add('hidden');
+              renderAll();
+              return;
+            }
+          }
+        } catch (e) {
+          console.warn('Cache read failed:', e);
+        }
+      }
+
+      state.isFetching = true;
+      const refreshIcon = document.getElementById('refresh-icon');
+      refreshIcon?.classList.add('animate-spin');
+
+      const progressContainer = document.getElementById('progress-container');
+      const progressBar = document.getElementById('progress-bar');
+      progressContainer.classList.remove('opacity-0');
+      progressBar.style.width = '35%';
+      document.getElementById('sync-status-text').textContent = 'Syncing feed…';
+      document.getElementById('mobile-sync-text').textContent = 'Syncing feed…';
+
+      let fetchFailed = false;
+
+      try {
+        const res = await fetchWithTimeout(WORKER_API_URL, FETCH_TIMEOUT_MS, {
+          cache: force ? 'no-cache' : 'default',
+        });
+        if (!res.ok) throw new Error(`Worker HTTP ${res.status}`);
+        const data = await res.json();
+
+        state.articles = Array.isArray(data.articles) ? data.articles : [];
+        state.kevEntries = Array.isArray(data.kevEntries) ? data.kevEntries : [];
+        state.kevSet = new Set(Array.isArray(data.kevSet) ? data.kevSet : []);
+        state.sourceStatus = data.sourceStatus || {};
+        state.lastFetched = data.lastFetched || Date.now();
+
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify({
+            lastFetched: state.lastFetched,
+            articles: state.articles,
+            kevEntries: state.kevEntries,
+            kevSet: Array.from(state.kevSet),
+            sourceStatus: state.sourceStatus,
+          }));
+        } catch (e) {
+          console.warn('Cache write failed (quota?):', e);
+        }
+      } catch (err) {
+        fetchFailed = true;
+        console.error('Worker fetch failed:', err);
+      } finally {
+        state.isFetching = false;
+        document.getElementById('feed-skeleton')?.classList.add('hidden');
+        refreshIcon?.classList.remove('animate-spin');
+        progressBar.style.width = '100%';
+        setTimeout(() => {
+          progressContainer.classList.add('opacity-0');
+          setTimeout(() => { progressBar.style.width = '0%'; }, 300);
+        }, 300);
+
+        renderAll();
+
+        if (fetchFailed) {
+          document.getElementById('sync-status-text').textContent = 'Sync failed — try refreshing';
+          document.getElementById('mobile-sync-text').textContent = 'Sync failed';
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderAll() {
+      renderHeaderStatus();
+      renderSourceDropdown();
+      renderFeedAndCounts();
+      renderKevSidebar();
+    }
+
+    function renderHeaderStatus() {
+      const syncText = state.lastFetched
+        ? `Last read ${formatRelativeMinutes(state.lastFetched)} · auto-refresh 30m`
+        : 'Ready';
+
+      document.getElementById('sync-status-text').textContent = syncText;
+      document.getElementById('mobile-sync-text').textContent = syncText;
+
+      const enabledSet = new Set(state.prefs.enabledSources);
+      const failed = SOURCES.filter(
+        s => (enabledSet.has(s.id) || s.type === 'kev') && state.sourceStatus[s.id]?.status === 'error'
+      );
+      const desktopBadge = document.getElementById('failed-status-badge');
+      const mobileBtn = document.getElementById('mobile-failed-btn');
+
+      if (failed.length > 0) {
+        const label = `${failed.length} source${failed.length > 1 ? 's' : ''} unavailable`;
+        desktopBadge.textContent = `· ${label}`;
+        desktopBadge.classList.remove('hidden');
+        mobileBtn.textContent = `${failed.length} unavailable`;
+        mobileBtn.classList.remove('hidden');
+      } else {
+        desktopBadge.classList.add('hidden');
+        mobileBtn.classList.add('hidden');
+      }
+    }
+
+    function renderSourceDropdown() {
+      const select = document.getElementById('source-select');
+      const current = state.filterSource;
+      const enabledSet = new Set(state.prefs.enabledSources);
+
+      let html = '<option value="">Every source</option>';
+      for (const s of SOURCES) {
+        if (!enabledSet.has(s.id)) continue;
+        html += `<option value="${s.id}" ${current === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>`;
+      }
+      select.innerHTML = html;
+    }
+
+    function getEnrichedArticles() {
+      const enabledSet = new Set(state.prefs.enabledSources);
+      const topics = getActiveTopics();
+
+      return state.articles
+        .filter(a => enabledSet.has(a.sourceId))
+        .map(a => {
+          const searchHaystack = `${a.title} ${a.summary} ${a.sourceName} ${(a.cves || []).join(' ')}`;
+          const matchedTopics = matchTopics(searchHaystack, topics);
+          const isExploited = a.isKevItem || (a.cves || []).some(cve => state.kevSet.has(cve));
+          return {
+            ...a,
+            matchedTopics,
+            isWatch: matchedTopics.length > 0,
+            isExploited,
+            searchLower: searchHaystack.toLowerCase(),
+          };
+        })
+        .filter(a => {
+          if (state.prefs.topicsOnly && !a.isWatch && !a.isKevItem) return false;
+          return true;
+        });
+    }
+
+    function renderFeedAndCounts() {
+      const baseArticles = getEnrichedArticles();
+      const q = state.searchQuery.trim().toLowerCase();
+
+      // Apply search & source filter before counting tabs
+      const preTabFiltered = baseArticles.filter(a => {
+        if (state.filterSource && a.sourceId !== state.filterSource) return false;
+        if (q && !a.searchLower.includes(q)) return false;
+        return true;
+      });
+
+      // Update counts
+      const counts = {
+        all: preTabFiltered.length,
+        watch: preTabFiltered.filter(a => a.isWatch).length,
+        news: preTabFiltered.filter(a => a.kind === 'news').length,
+        intel: preTabFiltered.filter(a => a.kind === 'intel').length,
+        vuln: preTabFiltered.filter(a => a.kind === 'vuln').length,
+      };
+
+      Object.entries(counts).forEach(([key, val]) => {
+        const el = document.querySelector(`[data-count="${key}"]`);
+        if (el) el.textContent = val;
+      });
+
+      // Style active segmented button
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.filterKind;
+        if (active) {
+          btn.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 bg-zinc-900 text-zinc-50 dark:bg-zinc-100 dark:text-zinc-950';
+        } else {
+          btn.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-zinc-500/10';
+        }
+      });
+
+      // Clear filters indicator
+      const hasActiveFilter = state.filterKind !== 'all' || state.filterSource !== '' || q !== '';
+      document.getElementById('active-filter-indicator').classList.toggle('hidden', !hasActiveFilter);
+
+      // Final filtered list
+      const visible = preTabFiltered.filter(a => {
+        if (state.filterKind === 'watch') return a.isWatch;
+        if (state.filterKind === 'news') return a.kind === 'news';
+        if (state.filterKind === 'intel') return a.kind === 'intel';
+        if (state.filterKind === 'vuln') return a.kind === 'vuln';
+        return true;
+      });
+
+      const listEl = document.getElementById('feed-list');
+      if (visible.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-12 text-center">
+            <p class="text-sm font-medium text-[var(--text-secondary)]">Nothing matches your current filters.</p>
+            <p class="text-xs text-[var(--text-muted)] mt-1">Try broadening your search, switching tabs, or enabling more sources.</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Paginate initial feed render at 100 stories with a "Load more" option
+      const hasMore = !state.showAllArticles && visible.length > INITIAL_VISIBLE_LIMIT;
+      const displayed = hasMore ? visible.slice(0, INITIAL_VISIBLE_LIMIT) : visible;
+      const remainingCount = visible.length - displayed.length;
+
+      // Group by day
+      const groups = new Map();
+      for (const item of displayed) {
+        const label = getDayGroupLabel(new Date(item.timestamp));
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(item);
+      }
+
+      let html = '';
+      for (const [dayLabel, items] of groups.entries()) {
+        html += `
+          <div class="border-b hairline last:border-b-0">
+            <div class="sticky top-0 z-10 px-5 py-2.5 elevated border-b hairline flex items-center justify-between">
+              <h2 class="text-xs font-mono font-semibold uppercase tracking-wider text-[var(--text-secondary)]">${escapeHtml(dayLabel)}</h2>
+              <span class="text-[11px] font-mono text-[var(--text-muted)]">${items.length}</span>
+            </div>
+            <div class="divide-y hairline">
+              ${items.map(renderArticleRow).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (hasMore) {
+        html += `
+          <div class="px-5 py-4 border-t hairline elevated flex flex-col sm:flex-row items-center justify-between gap-3">
+            <span class="text-xs font-mono text-[var(--text-muted)]">Showing ${displayed.length} of ${visible.length} stories</span>
+            <button id="load-more-btn" type="button" class="w-full sm:w-auto px-4 py-2 rounded-lg border hairline hairline-hover surface text-xs font-medium text-[var(--text-primary)] hover:bg-zinc-500/10 transition-colors">
+              Load more (${remainingCount} remaining)
+            </button>
+          </div>
+        `;
+      }
+
+      listEl.innerHTML = html;
+    }
+
+    function getSourceBadgeClass(kind) {
+      if (kind === 'news') {
+        return 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20';
+      }
+      if (kind === 'intel') {
+        return 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20';
+      }
+      return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
+    }
+
+    function renderArticleRow(item) {
+      const dateObj = new Date(item.timestamp);
+      const timeStr = formatTimeHHMM(dateObj);
+      const fullTime = formatFullTooltip(dateObj);
+      const badgeClass = getSourceBadgeClass(item.kind);
+      const watchClass = item.isWatch ? 'watch-accent bg-emerald-500/[0.025]' : '';
+
+      // Build tags row
+      const tags = [];
+      for (const t of item.matchedTopics) {
+        tags.push(`<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25" title="Watchlist match">${escapeHtml(t)}</span>`);
+      }
+      if (item.isExploited) {
+        tags.push(`<span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30" title="Listed in CISA Known Exploited Vulnerabilities">Exploited</span>`);
+      }
+      for (const cve of (item.cves || [])) {
+        tags.push(`<a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(cve)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-zinc-500/10 text-[var(--text-secondary)] hover:text-[var(--text-primary)] border hairline hairline-hover transition-colors">${escapeHtml(cve)}</a>`);
+      }
+
+      const tagsHtml = tags.length > 0
+        ? `<div class="flex flex-wrap items-center gap-1.5 mt-2.5">${tags.join('')}</div>`
+        : '';
+
+      return `
+        <article class="px-5 py-4 hover:bg-zinc-500/[0.03] transition-colors ${watchClass}">
+          <div class="flex items-center justify-between gap-3 mb-1.5">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border ${badgeClass}">${escapeHtml(item.sourceName)}</span>
+            <time datetime="${dateObj.toISOString()}" title="${escapeHtml(fullTime)}" class="text-xs font-mono text-[var(--text-muted)] shrink-0">${timeStr}</time>
+          </div>
+          <h3 class="text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
+            <a href="${escapeHtml(item.link)}" target="_blank" rel="noopener noreferrer" class="hover:underline underline-offset-4 decoration-zinc-500/50">${escapeHtml(item.title)}</a>
+          </h3>
+          ${item.summary ? `<p class="text-[13px] leading-relaxed text-[var(--text-secondary)] mt-1.5">${escapeHtml(item.summary)}</p>` : ''}
+          ${tagsHtml}
+        </article>
+      `;
+    }
+
+    function severityFromScore(score) {
+      if (score >= 9.0) return 'Critical';
+      if (score >= 7.0) return 'High';
+      if (score >= 4.0) return 'Medium';
+      return 'Low';
+    }
+
+    function normalizeSeverity(rawSeverity, score) {
+      if (typeof rawSeverity === 'string' && rawSeverity.trim()) {
+        const s = rawSeverity.trim().toLowerCase();
+        if (s === 'critical' || s === 'high' || s === 'medium' || s === 'low') {
+          return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+      }
+      return severityFromScore(score);
+    }
+
+    function extractCvssFromMitre(data) {
+      const metricGroups = [];
+      if (Array.isArray(data?.containers?.cna?.metrics)) {
+        metricGroups.push(data.containers.cna.metrics);
+      }
+      if (Array.isArray(data?.containers?.adp)) {
+        for (const adp of data.containers.adp) {
+          if (Array.isArray(adp?.metrics)) {
+            metricGroups.push(adp.metrics);
+          }
+        }
+      }
+
+      const keyPriority = [
+        ['cvssV4_0', '4.0'],
+        ['cvssV3_1', '3.1'],
+        ['cvssV3_0', '3.0'],
+        ['cvssV2_0', '2.0'],
+      ];
+
+      for (const [key, version] of keyPriority) {
+        for (const metrics of metricGroups) {
+          for (const m of metrics) {
+            const obj = m?.[key];
+            if (obj && typeof obj.baseScore === 'number' && Number.isFinite(obj.baseScore)) {
+              return {
+                score: obj.baseScore,
+                severity: normalizeSeverity(obj.baseSeverity, obj.baseScore),
+                version: String(obj.version || version),
+              };
+            }
+          }
+        }
+      }
+
+      return null;
+    }
+
+    function renderCvssBadge(cvss) {
+      if (!cvss || typeof cvss.score !== 'number') return '';
+      const sev = normalizeSeverity(cvss.severity, cvss.score);
+      let cls = 'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
+      if (sev === 'Critical') {
+        cls = 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30';
+      } else if (sev === 'High') {
+        cls = 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border-orange-500/30';
+      } else if (sev === 'Medium') {
+        cls = 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30';
+      }
+
+      return `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium border ${cls}" title="CVSS v${escapeHtml(cvss.version || '3.1')} Base Score">${cvss.score.toFixed(1)} ${escapeHtml(sev)}</span>`;
+    }
+
+    async function enrichKevCvss(entries) {
+      if (!Array.isArray(entries) || entries.length === 0) return;
+      const now = Date.now();
+
+      const pending = entries
+        .map(e => e.cveID)
+        .filter((cveID, idx, arr) => {
+          if (!cveID || arr.indexOf(cveID) !== idx) return false;
+          if (cvssInFlight.has(cveID)) return false;
+          const cached = state.cvssCache[cveID];
+          if (!cached || !cached.fetchedAt) return true;
+          const ttl = typeof cached.score === 'number' ? CVSS_FOUND_TTL_MS : CVSS_MISSING_TTL_MS;
+          return (now - cached.fetchedAt) >= ttl;
+        });
+
+      if (pending.length === 0) return;
+
+      let idx = 0;
+      const concurrency = Math.min(6, pending.length);
+
+      async function worker() {
+        while (idx < pending.length) {
+          const cveID = pending[idx++];
+          cvssInFlight.add(cveID);
+          try {
+            const res = await fetchWithTimeout(`${CVEAWG_API_BASE}${encodeURIComponent(cveID)}`, 8000);
+            if (res.ok) {
+              const data = await res.json();
+              const parsed = extractCvssFromMitre(data);
+              state.cvssCache[cveID] = parsed
+                ? { ...parsed, fetchedAt: Date.now() }
+                : { score: null, fetchedAt: Date.now() };
+            } else if (res.status === 404) {
+              state.cvssCache[cveID] = { score: null, fetchedAt: Date.now() };
+            }
+          } catch {
+            // Skip transient errors without caching so next load retries
+          } finally {
+            cvssInFlight.delete(cveID);
+            const badgeHtml = renderCvssBadge(state.cvssCache[cveID]);
+            if (badgeHtml) {
+              document.querySelectorAll(`[data-cvss-slot="${cveID}"]`).forEach(el => {
+                el.innerHTML = badgeHtml;
+              });
+            }
+          }
+        }
+      }
+
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      saveCvssCache(state.cvssCache);
+    }
+
+    function renderKevSidebar() {
+      const container = document.getElementById('kev-list');
+      const countBadge = document.getElementById('kev-count-badge');
+      const topics = getActiveTopics();
+
+      countBadge.textContent = state.kevEntries.length;
+
+      if (!state.kevEntries.length) {
+        container.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-muted)]">No recent CISA KEV entries loaded yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.kevEntries.map(entry => {
+        const text = `${entry.vendorProject} ${entry.product} ${entry.vulnerabilityName}`;
+        const matched = matchTopics(text, topics);
+        const cvssHtml = renderCvssBadge(state.cvssCache[entry.cveID]);
+        const watchChips = matched.map(t => `<span class="px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">${escapeHtml(t)}</span>`).join('');
+        const vendorProduct = entry.vendorProject && entry.product && entry.product.toLowerCase().startsWith(entry.vendorProject.toLowerCase())
+          ? entry.product
+          : `${entry.vendorProject} ${entry.product}`.trim();
+
+        return `
+          <div class="px-4 py-3 hover:bg-zinc-500/[0.03] transition-colors ${matched.length ? 'watch-accent bg-emerald-500/[0.025]' : ''}">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <a href="https://nvd.nist.gov/vuln/detail/${encodeURIComponent(entry.cveID)}" target="_blank" rel="noopener noreferrer" class="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline underline-offset-2">${escapeHtml(entry.cveID)}</a>
+              <span class="contents" data-cvss-slot="${escapeHtml(entry.cveID)}">${cvssHtml}</span>
+              ${watchChips}
+            </div>
+            <div class="text-xs font-medium text-[var(--text-primary)] mt-1 leading-snug">${escapeHtml(vendorProduct)}</div>
+            <div class="text-[11px] font-mono text-[var(--text-muted)] mt-1">
+              Added ${escapeHtml(formatKevAddedDate(entry.dateAdded))}, fix by ${escapeHtml(entry.dueDate)}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      enrichKevCvss(state.kevEntries);
+    }
+
+    // =========================================================================
+    // 7. SLIDE-OVER DRAWER ("Choose news")
+    // =========================================================================
+    function renderDrawerContents() {
+      const sourcesContainer = document.getElementById('drawer-sources-container');
+      const groups = [
+        { kind: 'news', label: 'News' },
+        { kind: 'intel', label: 'Threat intel' },
+        { kind: 'vuln', label: 'Vulnerabilities' },
+      ];
+
+      const enabledSet = new Set(state.prefs.enabledSources);
+
+      sourcesContainer.innerHTML = groups.map(g => {
+        const items = SOURCES.filter(s => s.kind === g.kind);
+        const allChecked = items.every(s => enabledSet.has(s.id));
+        const badgeClass = getSourceBadgeClass(g.kind);
+        return `
+          <div class="rounded-lg border hairline elevated p-3 space-y-2" data-source-group="${g.kind}">
+            <label class="flex items-center gap-2.5 pb-1.5 border-b hairline cursor-pointer select-none">
+              <input type="checkbox" class="group-toggle-all rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" data-group="${g.kind}" ${allChecked ? 'checked' : ''}>
+              <span class="text-xs font-semibold text-[var(--text-primary)]">${g.label}</span>
+            </label>
+            <div class="grid grid-cols-1 gap-1.5 pt-0.5">
+              ${items.map(s => `
+                <label class="flex items-center gap-2.5 cursor-pointer select-none py-0.5">
+                  <input type="checkbox" name="source" value="${s.id}" data-group="${g.kind}" class="source-cb rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" ${enabledSet.has(s.id) ? 'checked' : ''}>
+                  <span class="text-xs px-1.5 py-0.5 rounded border ${badgeClass}">${escapeHtml(s.name)}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Topics
+      const topicsContainer = document.getElementById('drawer-topics-container');
+      const watchSet = new Set(state.prefs.watchlist);
+      const allTopicsChecked = DEFAULT_WATCHLIST.every(t => watchSet.has(t));
+
+      topicsContainer.innerHTML = `
+        <div class="rounded-lg border hairline elevated p-3 space-y-2.5">
+          <label class="flex items-center gap-2.5 pb-1.5 border-b hairline cursor-pointer select-none">
+            <input type="checkbox" id="topics-toggle-all" class="rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" ${allTopicsChecked ? 'checked' : ''}>
+            <span class="text-xs font-semibold text-[var(--text-primary)]">Watchlist</span>
+          </label>
+          <div class="flex flex-wrap gap-2 pt-0.5">
+            ${DEFAULT_WATCHLIST.map(t => `
+              <label class="inline-flex items-center gap-1.5 cursor-pointer select-none px-2 py-1 rounded-md border hairline surface hover:border-[var(--border-hover)]">
+                <input type="checkbox" name="topic" value="${escapeHtml(t)}" class="topic-cb rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" ${watchSet.has(t) ? 'checked' : ''}>
+                <span class="text-xs font-mono text-[var(--text-primary)]">${escapeHtml(t)}</span>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('own-words-input').value = state.prefs.ownWords;
+      document.getElementById('topics-only-checkbox').checked = state.prefs.topicsOnly;
+
+      // Wire group Select All handlers
+      sourcesContainer.querySelectorAll('.group-toggle-all').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const grp = cb.dataset.group;
+          sourcesContainer.querySelectorAll(`.source-cb[data-group="${grp}"]`).forEach(item => {
+            item.checked = cb.checked;
+          });
+        });
+      });
+
+      sourcesContainer.querySelectorAll('.source-cb').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const grp = cb.dataset.group;
+          const all = Array.from(sourcesContainer.querySelectorAll(`.source-cb[data-group="${grp}"]`));
+          const master = sourcesContainer.querySelector(`.group-toggle-all[data-group="${grp}"]`);
+          if (master) master.checked = all.every(i => i.checked);
+        });
+      });
+
+      const topicsMaster = document.getElementById('topics-toggle-all');
+      const topicCbs = Array.from(topicsContainer.querySelectorAll('.topic-cb'));
+      topicsMaster.addEventListener('change', () => {
+        topicCbs.forEach(cb => { cb.checked = topicsMaster.checked; });
+      });
+      topicCbs.forEach(cb => {
+        cb.addEventListener('change', () => {
+          topicsMaster.checked = topicCbs.every(i => i.checked);
+        });
+      });
+    }
+
+    function openDrawer() {
+      renderDrawerContents();
+      const overlay = document.getElementById('drawer-overlay');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const panel = document.getElementById('drawer-panel');
+      overlay.classList.remove('hidden');
+      overlay.setAttribute('aria-hidden', 'false');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        panel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      const overlay = document.getElementById('drawer-overlay');
+      const backdrop = document.getElementById('drawer-backdrop');
+      const panel = document.getElementById('drawer-panel');
+      backdrop.classList.add('opacity-0');
+      panel.classList.add('translate-x-full');
+      overlay.setAttribute('aria-hidden', 'true');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 240);
+    }
+
+    // =========================================================================
+    // 8. SOURCE HEALTH MODAL
+    // =========================================================================
+    function openStatusModal() {
+      const modal = document.getElementById('status-modal');
+      const body = document.getElementById('status-modal-body');
+      const enabledSet = new Set(state.prefs.enabledSources);
+
+      const okCount = SOURCES.filter(s => state.sourceStatus[s.id]?.status === 'ok').length;
+      const errCount = SOURCES.filter(s => state.sourceStatus[s.id]?.status === 'error').length;
+      document.getElementById('status-modal-subtitle').textContent =
+        `${okCount} online · ${errCount} failed · ${SOURCES.length} total inbuilt feeds`;
+
+      body.innerHTML = SOURCES.map(s => {
+        const isDisabled = !enabledSet.has(s.id) && s.type !== 'kev';
+        const st = state.sourceStatus[s.id] || { status: 'idle', count: 0, error: '' };
+        let pill = '<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-zinc-500/15 text-[var(--text-muted)]">Idle</span>';
+        if (isDisabled) {
+          pill = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-zinc-500/10 text-[var(--text-muted)]">Hidden</span>`;
+        } else if (st.status === 'ok') {
+          pill = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">OK · ${st.count}</span>`;
+        } else if (st.status === 'error') {
+          pill = `<span class="px-2 py-0.5 rounded text-[11px] font-mono bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">Failed</span>`;
+        }
+
+        return `
+          <div class="px-5 py-3 flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-[var(--text-primary)]">${escapeHtml(s.name)}</span>
+                <span class="text-[10px] font-mono uppercase text-[var(--text-muted)]">${s.kind}</span>
+              </div>
+              <a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="block text-[11px] font-mono text-[var(--text-muted)] hover:text-[var(--text-primary)] truncate mt-0.5">${escapeHtml(s.url)}</a>
+              ${!isDisabled && st.error ? `<p class="text-[11px] font-mono text-rose-500 mt-1">${escapeHtml(st.error)}</p>` : ''}
+            </div>
+            <div class="shrink-0">${pill}</div>
+          </div>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeStatusModal() {
+      document.getElementById('status-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Theme toggle
+      document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+
+      // Refresh
+      document.getElementById('refresh-btn').addEventListener('click', () => {
+        state.showAllArticles = false;
+        fetchAllSources(true);
+      });
+
+      // Search
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        state.showAllArticles = false;
+        renderFeedAndCounts();
+      });
+
+      // Source dropdown
+      document.getElementById('source-select').addEventListener('change', (e) => {
+        state.filterSource = e.target.value;
+        state.showAllArticles = false;
+        renderFeedAndCounts();
+      });
+
+      // Segmented filter buttons
+      document.getElementById('filter-group').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-btn');
+        if (!btn) return;
+        state.filterKind = btn.dataset.filter;
+        state.showAllArticles = false;
+        renderFeedAndCounts();
+      });
+
+      // Clear filters
+      document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        state.filterKind = 'all';
+        state.filterSource = '';
+        state.searchQuery = '';
+        state.showAllArticles = false;
+        document.getElementById('search-input').value = '';
+        document.getElementById('source-select').value = '';
+        renderFeedAndCounts();
+      });
+
+      // Load more stories
+      document.getElementById('feed-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('#load-more-btn');
+        if (!btn) return;
+        state.showAllArticles = true;
+        renderFeedAndCounts();
+      });
+
+      // Drawer
+      document.getElementById('choose-news-btn').addEventListener('click', openDrawer);
+      document.getElementById('drawer-close-btn').addEventListener('click', closeDrawer);
+      document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+      document.getElementById('save-choices-btn').addEventListener('click', () => {
+        const enabledSources = Array.from(document.querySelectorAll('#drawer-sources-container .source-cb:checked')).map(cb => cb.value);
+        const watchlist = Array.from(document.querySelectorAll('#drawer-topics-container .topic-cb:checked')).map(cb => cb.value);
+        const ownWords = document.getElementById('own-words-input').value.trim();
+        const topicsOnly = document.getElementById('topics-only-checkbox').checked;
+
+        savePrefs({ enabledSources, watchlist, ownWords, topicsOnly });
+        state.showAllArticles = false;
+        closeDrawer();
+        renderAll();
+      });
+
+      document.getElementById('reset-choices-btn').addEventListener('click', () => {
+        savePrefs(getDefaultPrefs());
+        state.showAllArticles = false;
+        closeDrawer();
+        if (!state.lastFetched) {
+          fetchAllSources(true);
+        } else {
+          renderAll();
+        }
+      });
+
+      // Status modal
+      document.getElementById('status-btn').addEventListener('click', openStatusModal);
+      document.getElementById('status-btn-mobile').addEventListener('click', openStatusModal);
+      document.getElementById('mobile-failed-btn').addEventListener('click', openStatusModal);
+      document.getElementById('status-modal-close').addEventListener('click', closeStatusModal);
+      document.getElementById('status-modal-backdrop').addEventListener('click', closeStatusModal);
+
+      // Escape key closes drawer/modal
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeDrawer();
+          closeStatusModal();
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. SIGNATURE FLOATING DOTS BACKGROUND
+    // =========================================================================
+    function initBackgroundDots() {
+      const canvas = document.getElementById('dotsCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dots = [];
+
+      const mouse = {
+        x: null,
+        y: null,
+        radius: 150,
+      };
+
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      class Dot {
+        constructor() {
+          this.x = Math.random() * width;
+          this.y = Math.random() * height;
+          this.vx = (Math.random() - 0.5) * 0.35;
+          this.vy = (Math.random() - 0.5) * 0.35;
+          this.radius = Math.random() * 1.5 + 0.7;
+          this.alpha = Math.random() * 0.35 + 0.2;
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+
+          if (this.x < 0) this.x = width;
+          if (this.x > width) this.x = 0;
+          if (this.y < 0) this.y = height;
+          if (this.y > height) this.y = 0;
+        }
+
+        draw(isDark) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fillStyle = isDark
+            ? `rgba(228, 233, 242, ${this.alpha})`
+            : `rgba(39, 39, 42, ${this.alpha * 0.55})`;
+          ctx.fill();
+        }
+      }
+
+      function initDots() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const count = Math.min(90, Math.max(45, Math.floor((width * height) / 18000)));
+        dots = [];
+        for (let i = 0; i < count; i++) {
+          dots.push(new Dot());
+        }
+      }
+
+      function drawConnections(isDark) {
+        const maxDistance = 135;
+        const maxDistSq = maxDistance * maxDistance;
+
+        for (let i = 0; i < dots.length; i++) {
+          for (let j = i + 1; j < dots.length; j++) {
+            const dx = dots[i].x - dots[j].x;
+            const dy = dots[i].y - dots[j].y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < maxDistSq) {
+              const opacity = (1 - distSq / maxDistSq) * (isDark ? 0.11 : 0.08);
+              ctx.beginPath();
+              ctx.moveTo(dots[i].x, dots[i].y);
+              ctx.lineTo(dots[j].x, dots[j].y);
+              ctx.strokeStyle = isDark
+                ? `rgba(210, 218, 230, ${opacity})`
+                : `rgba(63, 63, 70, ${opacity})`;
+              ctx.lineWidth = 0.6;
+              ctx.stroke();
+            }
+          }
+
+          if (mouse.x !== null && mouse.y !== null) {
+            const mdx = dots[i].x - mouse.x;
+            const mdy = dots[i].y - mouse.y;
+            const mDistSq = mdx * mdx + mdy * mdy;
+            const mMaxSq = mouse.radius * mouse.radius;
+
+            if (mDistSq < mMaxSq) {
+              const mOpacity = (1 - mDistSq / mMaxSq) * (isDark ? 0.22 : 0.14);
+              ctx.beginPath();
+              ctx.moveTo(dots[i].x, dots[i].y);
+              ctx.lineTo(mouse.x, mouse.y);
+              ctx.strokeStyle = isDark
+                ? `rgba(228, 233, 242, ${mOpacity})`
+                : `rgba(39, 39, 42, ${mOpacity})`;
+              ctx.lineWidth = 0.7;
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function renderFrame(shouldUpdate) {
+        const isDark = document.documentElement.classList.contains('dark');
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = 0; i < dots.length; i++) {
+          if (shouldUpdate) dots[i].update();
+          dots[i].draw(isDark);
+        }
+
+        drawConnections(isDark);
+      }
+
+      function animate() {
+        renderFrame(true);
+        requestAnimationFrame(animate);
+      }
+
+      initDots();
+
+      if (prefersReducedMotion) {
+        renderFrame(false);
+        redrawStaticDots = () => renderFrame(false);
+        window.addEventListener('resize', () => {
+          initDots();
+          renderFrame(false);
+        });
+      } else {
+        window.addEventListener('mousemove', (e) => {
+          mouse.x = e.clientX;
+          mouse.y = e.clientY;
+        });
+        window.addEventListener('mouseout', () => {
+          mouse.x = null;
+          mouse.y = null;
+        });
+        window.addEventListener('resize', initDots);
+        animate();
+      }
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      initTheme();
+      initBackgroundDots();
+      bindEvents();
+      renderSourceDropdown();
+      fetchAllSources(false);
+
+      // Update relative "Last read Xm ago" text every minute
+      setInterval(() => {
+        if (!state.isFetching && state.lastFetched) {
+          renderHeaderStatus();
+        }
+      }, 60000);
+
+      // Auto-refresh every 30 minutes
+      setInterval(() => {
+        fetchAllSources(true);
+      }, CACHE_TTL_MS);
+    });
+  </script>
+</body>
+</html>
