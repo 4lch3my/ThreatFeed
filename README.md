@@ -33,7 +33,7 @@ This repository contains two standalone files—no build tools or dependencies r
    ```js
    const WORKER_API_URL = 'https://threatfeed.your-subdomain.workers.dev/';
    ```
-2. *(Optional)* Customize or remove the `ps.` header home link and footer attribution for your own site.
+2. *(Optional)* Customize or remove the footer attribution for your own site.
 3. Upload [`ThreatFeed.html`](ThreatFeed.html) to any static host (GitHub Pages, Cloudflare Pages, Netlify, Nginx, etc.), or open it directly in your browser if `ALLOWED_ORIGIN` is set to `*`.
 
 ## Data Sources & Technical Notes

@@ -39,7 +39,7 @@
     }
 
     html.dark {
-      --bg-base: #08090c;
+      --bg-base: #09090b;
       --bg-surface: #111114;
       --bg-elevated: #141418;
       --border-hairline: rgba(255, 255, 255, 0.08);
@@ -47,15 +47,6 @@
       --text-primary: #f4f4f5;
       --text-secondary: #a1a1aa;
       --text-muted: #71717a;
-    }
-
-    /* Subtle vignette so surrounding dots never distract */
-    .vignette {
-      background: radial-gradient(circle at 50% 50%, transparent 25%, rgba(244, 244, 245, 0.55) 100%);
-    }
-
-    html.dark .vignette {
-      background: radial-gradient(circle at 50% 50%, transparent 20%, rgba(8, 9, 12, 0.55) 100%);
     }
 
     * {
@@ -134,10 +125,6 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-zinc-500/30">
 
-  <!-- Signature Floating Dots Background (outside opaque content panels) -->
-  <canvas id="dotsCanvas" class="fixed inset-0 w-full h-full z-0 pointer-events-none"></canvas>
-  <div class="fixed inset-0 vignette pointer-events-none z-0"></div>
-
   <!-- Top Live Fetch Progress Bar -->
   <div id="progress-container" class="fixed top-0 left-0 right-0 z-50 h-[2px] bg-transparent pointer-events-none opacity-0 transition-opacity duration-300">
     <div id="progress-bar" class="h-full bg-emerald-400 transition-all duration-300 ease-out" style="width: 0%;"></div>
@@ -146,17 +133,10 @@
   <!-- Minimal Editorial Top Bar -->
   <header class="sticky top-0 z-30 border-b hairline bg-[var(--bg-base)]/85 backdrop-blur-md">
     <div class="max-w-[1320px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-      <!-- Left: ps. Monogram + Brand -->
-      <div class="flex items-center gap-3 sm:gap-4 min-w-0">
-        <!-- Optional: customize or remove this home link for your own deployment -->
-        <a href="https://peter-stewart.com/" aria-label="Peter Stewart Home" title="peter-stewart.com" class="text-sm font-mono font-medium tracking-tight text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors whitespace-nowrap py-1.5 px-1 -ml-1 shrink-0 select-none focus:outline-none focus-visible:outline-none active:bg-transparent" style="-webkit-tap-highlight-color: transparent;">
-          ps.
-        </a>
-        <div class="h-4 w-px bg-[var(--border-hairline)] shrink-0"></div>
-        <div class="min-w-0 flex items-center gap-2.5">
-          <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">ThreatFeed</h1>
-          <span id="live-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 live-dot-pulse" title="Live feed active"></span>
-        </div>
+      <!-- Left: Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[var(--text-primary)] truncate">ThreatFeed</h1>
+        <span id="live-dot" class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 live-dot-pulse" title="Live feed active"></span>
       </div>
 
       <!-- Right: Telemetry + Controls -->
@@ -535,14 +515,9 @@
       }
     }
 
-    let redrawStaticDots = null;
-
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
       localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
-      if (typeof redrawStaticDots === 'function') {
-        redrawStaticDots();
-      }
     }
 
     // =========================================================================
@@ -1373,160 +1348,9 @@
       });
     }
 
-    // =========================================================================
-    // 10. SIGNATURE FLOATING DOTS BACKGROUND
-    // =========================================================================
-    function initBackgroundDots() {
-      const canvas = document.getElementById('dotsCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      let width = window.innerWidth;
-      let height = window.innerHeight;
-      let dots = [];
-
-      const mouse = {
-        x: null,
-        y: null,
-        radius: 150,
-      };
-
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      class Dot {
-        constructor() {
-          this.x = Math.random() * width;
-          this.y = Math.random() * height;
-          this.vx = (Math.random() - 0.5) * 0.35;
-          this.vy = (Math.random() - 0.5) * 0.35;
-          this.radius = Math.random() * 1.5 + 0.7;
-          this.alpha = Math.random() * 0.35 + 0.2;
-        }
-
-        update() {
-          this.x += this.vx;
-          this.y += this.vy;
-
-          if (this.x < 0) this.x = width;
-          if (this.x > width) this.x = 0;
-          if (this.y < 0) this.y = height;
-          if (this.y > height) this.y = 0;
-        }
-
-        draw(isDark) {
-          ctx.beginPath();
-          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-          ctx.fillStyle = isDark
-            ? `rgba(228, 233, 242, ${this.alpha})`
-            : `rgba(39, 39, 42, ${this.alpha * 0.55})`;
-          ctx.fill();
-        }
-      }
-
-      function initDots() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = width * dpr;
-        canvas.height = height * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        const count = Math.min(90, Math.max(45, Math.floor((width * height) / 18000)));
-        dots = [];
-        for (let i = 0; i < count; i++) {
-          dots.push(new Dot());
-        }
-      }
-
-      function drawConnections(isDark) {
-        const maxDistance = 135;
-        const maxDistSq = maxDistance * maxDistance;
-
-        for (let i = 0; i < dots.length; i++) {
-          for (let j = i + 1; j < dots.length; j++) {
-            const dx = dots[i].x - dots[j].x;
-            const dy = dots[i].y - dots[j].y;
-            const distSq = dx * dx + dy * dy;
-
-            if (distSq < maxDistSq) {
-              const opacity = (1 - distSq / maxDistSq) * (isDark ? 0.11 : 0.08);
-              ctx.beginPath();
-              ctx.moveTo(dots[i].x, dots[i].y);
-              ctx.lineTo(dots[j].x, dots[j].y);
-              ctx.strokeStyle = isDark
-                ? `rgba(210, 218, 230, ${opacity})`
-                : `rgba(63, 63, 70, ${opacity})`;
-              ctx.lineWidth = 0.6;
-              ctx.stroke();
-            }
-          }
-
-          if (mouse.x !== null && mouse.y !== null) {
-            const mdx = dots[i].x - mouse.x;
-            const mdy = dots[i].y - mouse.y;
-            const mDistSq = mdx * mdx + mdy * mdy;
-            const mMaxSq = mouse.radius * mouse.radius;
-
-            if (mDistSq < mMaxSq) {
-              const mOpacity = (1 - mDistSq / mMaxSq) * (isDark ? 0.22 : 0.14);
-              ctx.beginPath();
-              ctx.moveTo(dots[i].x, dots[i].y);
-              ctx.lineTo(mouse.x, mouse.y);
-              ctx.strokeStyle = isDark
-                ? `rgba(228, 233, 242, ${mOpacity})`
-                : `rgba(39, 39, 42, ${mOpacity})`;
-              ctx.lineWidth = 0.7;
-              ctx.stroke();
-            }
-          }
-        }
-      }
-
-      function renderFrame(shouldUpdate) {
-        const isDark = document.documentElement.classList.contains('dark');
-        ctx.clearRect(0, 0, width, height);
-
-        for (let i = 0; i < dots.length; i++) {
-          if (shouldUpdate) dots[i].update();
-          dots[i].draw(isDark);
-        }
-
-        drawConnections(isDark);
-      }
-
-      function animate() {
-        renderFrame(true);
-        requestAnimationFrame(animate);
-      }
-
-      initDots();
-
-      if (prefersReducedMotion) {
-        renderFrame(false);
-        redrawStaticDots = () => renderFrame(false);
-        window.addEventListener('resize', () => {
-          initDots();
-          renderFrame(false);
-        });
-      } else {
-        window.addEventListener('mousemove', (e) => {
-          mouse.x = e.clientX;
-          mouse.y = e.clientY;
-        });
-        window.addEventListener('mouseout', () => {
-          mouse.x = null;
-          mouse.y = null;
-        });
-        window.addEventListener('resize', initDots);
-        animate();
-      }
-    }
-
     // Boot
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
-      initBackgroundDots();
       bindEvents();
       renderSourceDropdown();
       fetchAllSources(false);
